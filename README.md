@@ -1,5 +1,7 @@
 # Electrical Wire Gauge, Voltage Drop & Breaker Calculator (NBR 5410 / IEC 60364 & NEC)
 
+[![CI](https://github.com/codeaustral-oss/electrical-load-calc/actions/workflows/ci.yml/badge.svg)](https://github.com/codeaustral-oss/electrical-load-calc/actions/workflows/ci.yml)
+
 **Live Interactive Calculator (EN / ES / PT):** https://codeaustral-oss.github.io/electrical-load-calc/
 
 Zero-dependency JavaScript ES module and browser engineering tool for sizing copper and aluminum electrical conductors, computing single-phase (`1Φ`) and three-phase (`3Φ`) voltage drop (`%ΔV`), and matching standard thermal-magnetic breakers (`10A–200A`).
