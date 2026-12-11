@@ -1,0 +1,12 @@
+{
+  "name": "electrical-load-calc",
+  "version": "1.0.0",
+  "description": "Zero-dependency IEC 60364 / ABNT NBR 5410 and NEC wire gauge, voltage drop (%ΔV), and breaker calculator (EN/ES/PT).",
+  "type": "module",
+  "main": "calc.mjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "homepage": "https://codeaustral-oss.github.io/electrical-load-calc/"
+}

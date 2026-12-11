@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NBR 5410 / IEC 60364 & NEC Wire Gauge, Voltage Drop & Breaker Calculator</title>
+  <meta name="description" content="Free open-source electrical conductor sizing, voltage drop (%ΔV), and circuit breaker calculator supporting IEC 60364 / ABNT NBR 5410 (mm²) and NEC (AWG) in English, Spanish, and Portuguese." />
+  <style>
+    :root {
+      --bg: #f3f4f6; --surface: #ffffff; --ink: #111827; --muted: #4b5563;
+      --line: #d1d5db; --cobalt: #1d4ed8; --amber: #b45309; --amber-bg: #fef3c7;
+      --pass: #15803d; --pass-bg: #dcfce7; --fail: #b91c1c; --fail-bg: #fee2e2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 20px 64px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; border-bottom: 3px solid var(--ink); padding-bottom: 16px; margin-bottom: 22px; }
+    h1 { margin: 0 0 6px; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -0.025em; }
+    header p { margin: 0; color: var(--muted); max-width: 66ch; font-size: 0.94rem; }
+    .lang-bar { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+    .lang-bar button { border: 0; background: transparent; padding: 8px 12px; font: 700 0.82rem var(--mono); cursor: pointer; color: var(--muted); }
+    .lang-bar button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; align-items: start; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+    .panel h2 { margin: 0 0 14px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+    input[type="number"], select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; font: 600 0.92rem var(--mono); color: var(--ink); background: #fff; }
+    input:focus, select:focus { outline: 2px solid var(--cobalt); border-color: var(--cobalt); }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.88rem; color: var(--ink); font-weight: 500; cursor: pointer; flex-direction: row; }
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { border: 1px solid var(--line); border-radius: 9px; padding: 13px; background: var(--bg); }
+    .kpi.hero { background: #eff6ff; border-color: #bfdbfe; }
+    .kpi small { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .kpi strong { display: block; font: 700 1.45rem var(--mono); margin-top: 3px; }
+    .kpi span { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font: 700 0.76rem var(--mono); }
+    .badge.pass { background: var(--pass-bg); color: var(--pass); }
+    .badge.fail { background: var(--fail-bg); color: var(--fail); }
+    .badge.warn { background: var(--amber-bg); color: var(--amber); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { font-size: 0.74rem; text-transform: uppercase; color: var(--muted); }
+    td.num { text-align: right; font-family: var(--mono); }
+    tr.rec { background: #eff6ff; font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 13px; border-radius: 7px; font: 600 0.84rem var(--sans); cursor: pointer; }
+    .btn.primary { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+    footer { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 0.86rem; color: var(--muted); }
+    footer a { color: var(--cobalt); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .disclaimer { font-size: 0.78rem; color: var(--muted); margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1 id="t-title">Wire Gauge, Voltage Drop &amp; Breaker Calculator</h1>
+        <p id="t-sub">IEC 60364 / ABNT NBR 5410 (mm²) and NEC 310.16 (AWG) conductor sizing with single-phase &amp; three-phase voltage drop verification.</p>
+      </div>
+      <div class="lang-bar" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+        <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="panel">
+        <h2 id="t-in">Circuit Parameters</h2>
+        <div class="fields">
+          <label><span id="l-std">Standard</span>
+            <select id="standard">
+              <option value="IEC">IEC 60364 / NBR 5410 (mm²)</option>
+              <option value="NEC">NEC 310.16 (AWG)</option>
+            </select>
+          </label>
+          <label><span id="l-phase">System</span>
+            <select id="phase">
+              <option value="1">1Φ Single-Phase</option>
+              <option value="3">3Φ Three-Phase (√3)</option>
+            </select>
+          </label>
+          <label><span id="l-volt">Voltage (V)</span>
+            <select id="voltage">
+              <option value="120">120 V</option>
+              <option value="127">127 V</option>
+              <option value="220" selected>220 V</option>
+              <option value="240">240 V</option>
+              <option value="380">380 V</option>
+              <option value="480">480 V</option>
+            </select>
+          </label>
+          <label><span id="l-mat">Conductor</span>
+            <select id="material">
+              <option value="copper">Copper (Cu)</option>
+              <option value="aluminum">Aluminum (Al)</option>
+            </select>
+          </label>
+          <label><span id="l-power">Load Power (W)</span><input id="loadPowerW" type="number" min="10" step="50" value="5500" /></label>
+          <label><span id="l-pf">Power Factor (cos φ)</span><input id="powerFactor" type="number" min="0.5" max="1" step="0.01" value="0.95" /></label>
+          <label><span id="l-len">One-Way Run Length</span><input id="length" type="number" min="1" step="1" value="25" /></label>
+          <label><span id="l-lu">Length Unit</span>
+            <select id="lengthUnit">
+              <option value="m">Meters (m)</option>
+              <option value="ft">Feet (ft)</option>
+            </select>
+          </label>
+          <label><span id="l-method">IEC Install Method</span>
+            <select id="method">
+              <option value="B1">B1 (Conduit in wall)</option>
+              <option value="B2">B2 (Multicore conduit)</option>
+              <option value="C">C (Direct / surface tray)</option>
+            </select>
+          </label>
+          <label><span id="l-drop">Max Voltage Drop (%)</span><input id="maxDropPct" type="number" min="1" max="8" step="0.5" value="4" /></label>
+        </div>
+        <label class="check-row"><input id="continuous" type="checkbox" /> <span id="l-cont">Continuous load (+25% NEC 125% sizing margin)</span></label>
+      </section>
+
+      <section class="panel">
+        <h2 id="t-out">Recommended Specification</h2>
+        <div class="kpis">
+          <div class="kpi hero">
+            <small id="k-cond">Minimum Conductor</small>
+            <strong id="out-cond">—</strong>
+            <span id="out-eq">—</span>
+          </div>
+          <div class="kpi">
+            <small id="k-brk">Recommended Breaker</small>
+            <strong id="out-brk">—</strong>
+            <span id="out-amp">—</span>
+          </div>
+          <div class="kpi">
+            <small id="k-drop">Voltage Drop (ΔV)</small>
+            <strong id="out-drop">—</strong>
+            <span id="out-vload">—</span>
+          </div>
+          <div class="kpi">
+            <small id="k-cur">Load Current (Ib)</small>
+            <strong id="out-cur">—</strong>
+            <span id="out-status"></span>
+          </div>
+        </div>
+
+        <table>
+          <thead><tr><th>Size</th><th class="num">Iz (A)</th><th class="num">ΔV (V)</th><th class="num">ΔV (%)</th><th>Status</th></tr></thead>
+          <tbody id="out-rows"></tbody>
+        </table>
+
+        <div class="actions">
+          <button type="button" class="btn primary" id="btn-json">Copy Spec JSON</button>
+          <button type="button" class="btn" onclick="window.print()">Print Technical Sheet</button>
+        </div>
+        <p class="disclaimer" id="t-disc">Educational &amp; preliminary engineering tool. Always verify ambient temperature/grouping derating and local codes with a licensed electrician.</p>
+      </section>
+    </div>
+
+    <footer>
+      <span>MIT Open Source · <a href="https://github.com/codeaustral-oss/electrical-load-calc">GitHub Repository</a></span>
+      <span id="t-cta">Practice NBR 5410, IEC &amp; industrial electrical circuits in interactive 3D browser labs on <a href="https://cursalo.com/">Cursalo</a>.</span>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { calculateElectricalCircuit } from "./calc.mjs";
+    const I18N = {
+      en: {
+        title: "Wire Gauge, Voltage Drop & Breaker Calculator",
+        sub: "IEC 60364 / ABNT NBR 5410 (mm²) and NEC 310.16 (AWG) conductor sizing with single-phase & three-phase voltage drop verification.",
+        in: "Circuit Parameters", out: "Recommended Specification",
+        cta: 'Practice NBR 5410, IEC &amp; industrial electrical circuits in interactive 3D browser labs on <a href="https://cursalo.com/">Cursalo</a>.',
+        pass: "COMPLIANT", fail: "OVERSIZE NEEDED", vdGov: "Governed by voltage drop", ampGov: "Governed by ampacity",
+      },
+      es: {
+        title: "Calculadora de Sección de Cable, Caída de Tensión y Disyuntor",
+        sub: "Dimensionamiento IEC 60364 / NBR 5410 (mm²) y NEC 310.16 (AWG) con verificación de caída de tensión monofásica y trifásica.",
+        in: "Parámetros del Circuito", out: "Especificación Recomendada",
+        cta: 'Practica circuitos eléctricos IEC, PLC y diagnóstico en laboratorios 3D en el navegador en <a href="https://cursalo.com/">Cursalo</a>.',
+        pass: "CUMPLE NORMA", fail: "SUBIR SECCIÓN", vdGov: "Limitado por caída de tensión", ampGov: "Limitado por capacidad de corriente",
+      },
+      pt: {
+        title: "Calculadora de Cabo, Queda de Tensão e Disjuntor (NBR 5410)",
+        sub: "Dimensionamento ABNT NBR 5410 / IEC 60364 (mm²) e NEC (AWG) com cálculo de queda de tensão monofásica e trifásica.",
+        in: "Parâmetros do Circuito", out: "Especificação Recomendada",
+        cta: 'Pratique instalações NBR 5410, NR-10 e comandos elétricos em simuladores 3D no navegador na <a href="https://cursalo.com/br">Cursalo Brasil</a>.',
+        pass: "CONFORME", fail: "AUMENTAR BITOLA", vdGov: "Limitado por queda de tensão", ampGov: "Limitado por ampacidade",
+      },
+    };
+    let lang = "en", last = null;
+    const $ = (id) => document.getElementById(id);
+    const ids = ["standard","phase","voltage","material","loadPowerW","powerFactor","length","lengthUnit","method","maxDropPct","continuous"];
+
+    function setLang(next) {
+      lang = next;
+      document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+      const t = I18N[lang];
+      $("t-title").textContent = t.title;
+      $("t-sub").textContent = t.sub;
+      $("t-in").textContent = t.in;
+      $("t-out").textContent = t.out;
+      $("t-cta").innerHTML = t.cta;
+      render();
+    }
+
+    function render() {
+      const r = calculateElectricalCircuit({
+        standard: $("standard").value,
+        phase: $("phase").value,
+        voltage: $("voltage").value,
+        material: $("material").value,
+        loadPowerW: $("loadPowerW").value,
+        powerFactor: $("powerFactor").value,
+        length: $("length").value,
+        lengthUnit: $("lengthUnit").value,
+        method: $("method").value,
+        maxDropPct: $("maxDropPct").value,
+        continuous: $("continuous").checked,
+      });
+      last = r;
+      const t = I18N[lang];
+      const rec = r.recommendation;
+      $("out-cond").textContent = rec.conductor;
+      $("out-eq").textContent = `${rec.equivalent} · ${rec.governingFactor === "voltage_drop" ? t.vdGov : t.ampGov}`;
+      $("out-brk").textContent = `${rec.breakerA} A`;
+      $("out-amp").textContent = `Iz = ${rec.ampacityA} A (${r.method})`;
+      $("out-drop").textContent = `${rec.voltageDropPct}% (${rec.voltageDropV} V)`;
+      $("out-vload").textContent = `Load end: ${rec.voltageAtLoadV} V (limit ≤ ${r.maxDropPct}%)`;
+      $("out-cur").textContent = `${r.load.currentA} A`;
+      $("out-status").innerHTML = `<span class="badge ${rec.compliant ? "pass" : "fail"}">${rec.compliant ? t.pass : t.fail}</span>`;
+
+      $("out-rows").innerHTML = r.table.slice(0, 8).map((c) => {
+        const isRec = c.label === rec.conductor;
+        const ok = c.passAmpacity && c.passDrop;
+        const cls = ok ? "pass" : (c.passAmpacity ? "warn" : "fail");
+        const txt = ok ? "OK" : (!c.passAmpacity ? "LOW Iz" : "HIGH ΔV");
+        return `<tr class="${isRec ? "rec" : ""}"><td>${c.label}</td><td class="num">${c.ampacity}</td><td class="num">${c.voltageDropV}</td><td class="num">${c.voltageDropPct}%</td><td><span class="badge ${cls}">${txt}</span></td></tr>`;
+      }).join("");
+    }
+
+    document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+    ids.forEach((id) => { $(id).addEventListener("input", render); $(id).addEventListener("change", render); });
+    $("btn-json").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(JSON.stringify(last, null, 2));
+      $("btn-json").textContent = "Copied!";
+      setTimeout(() => ($("btn-json").textContent = "Copy Spec JSON"), 1400);
+    });
+    render();
+  </script>
+</body>
+</html>
